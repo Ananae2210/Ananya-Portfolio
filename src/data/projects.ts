@@ -105,6 +105,24 @@ export const projects: Project[] = [
     url: "ananya.design/work/patient-cohort-builder",
     preview: "patient-cohort-builder",
   },
+  {
+    slug: "webinar-platform",
+    index: "06",
+    title: "Webinar Platform",
+    short: "One recorded video becomes a webinar that feels live, sells at the pitch minute and follows up with every lead using AI.",
+    summary:
+      "An automated webinar platform: clock-synced playback that feels live, a timed Buy Now offer, and AI follow-up over WhatsApp, SMS, email and calls.",
+    category: "SaaS · AI product",
+    tags: ["Product Design", "SaaS", "AI Product"],
+    meta: [
+      { label: "Platform", value: "Web · Desktop & mobile" },
+      { label: "Focus", value: "Product definition · AI follow-up" },
+      { label: "Status", value: "In progress" },
+    ],
+    outcome: "In progress. One product for the webinar room and the follow-up, built India-first with WhatsApp.",
+    url: "ananya.design/work/webinar-platform",
+    preview: "webinar-platform",
+  },
 ];
 
 export const projectHref = (p: Project) => `/work/${p.slug}/`;
