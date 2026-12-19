@@ -271,8 +271,8 @@ export const webinar: CaseStudy = {
     },
   ],
   showcase: {
-    title: "Create a webinar yourself.",
-    body: "Click through the New webinar flow, from the Webinars list through all nine wizard steps to publishing, using the real screens from the design file.",
+    title: "Try LiveLoop yourself.",
+    body: "Move between the app’s pages with its own navbar, then create a webinar through all nine wizard steps to publishing, using the real screens from the design file.",
     link: { label: "Open the prototype", href: "/work/webinar-platform/prototype/" },
     image: schedule,
     grid: { caption: "More screens · click any to zoom", images: [list, schedule, offer, customise, train, attendance, offers, inbox, setter, reports] },
