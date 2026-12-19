@@ -1,0 +1,23 @@
+---
+import Base from "../../../layouts/Base.astro";
+import ClickPrototype from "../../../components/ClickPrototype.astro";
+import { screens, done, FRAME_W, START } from "../../../data/webinar-prototype";
+---
+<Base title="LiveLoop prototype: create a webinar" description="A clickable LiveLoop prototype: move between the app’s pages with its navbar and create a webinar through the nine-step wizard." active="work">
+  <header class="head page px">
+    <a class="back label-m muted" href="/work/webinar-platform/">← LiveLoop Webinar Platform case study</a>
+    <p class="label-m accent">Clickable prototype</p>
+    <h1 class="display d-l">Try LiveLoop yourself</h1>
+    <p class="body-l muted intro">Move around the app with its own top navbar: Home, Webinars, Library, Leads, Inbox, Follow-up, Reports and Integration. Press New webinar to walk through the nine-step wizard to publishing. You can also use the buttons under the screen. Sample data only.</p>
+  </header>
+
+  <ClickPrototype screens={screens} done={done} frameW={FRAME_W} start={START} imgBase="/images/webinar/proto/" restartLabel="Start again" backHref="/work/webinar-platform/" backLabel="Back to the case study" />
+</Base>
+
+<style>
+  .head { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding-top: 80px; }
+  .back { margin-bottom: 12px; transition: color 200ms; }
+  .back:hover { color: var(--accent); }
+  .intro { max-width: 760px; }
+  @media (max-width: 760px) { .head { gap: 16px; padding-top: 48px; } }
+</style>
