@@ -108,19 +108,19 @@ export const projects: Project[] = [
   {
     slug: "webinar-platform",
     index: "06",
-    title: "Webinar Platform",
+    title: "LiveLoop Webinar Platform",
     short: "One recorded video becomes a webinar that feels live, sells at the pitch minute and follows up with every lead using AI.",
     summary:
-      "An automated webinar platform: clock-synced playback that feels live, a timed Buy Now offer, and AI follow-up over WhatsApp, SMS, email and calls.",
+      "UI design for a company webinar platform: clock-synced playback that feels live, a timed Buy Now offer, and an AI setter that follows up over WhatsApp, SMS, email and calls.",
     category: "SaaS · AI product",
-    tags: ["Product Design", "SaaS", "AI Product"],
+    tags: ["UI Design", "SaaS", "AI Product"],
     meta: [
       { label: "Role", value: "UI Designer" },
-      { label: "Platform", value: "Web · Desktop & mobile" },
-      { label: "Status", value: "Company project · in progress" },
+      { label: "Platform", value: "Web · Dashboard & marketing site" },
+      { label: "Type", value: "Company project" },
     ],
-    outcome: "Company project, in progress. One product for the webinar room and the follow-up, built India-first with WhatsApp.",
-    url: "ananya.design/work/webinar-platform",
+    outcome: "Company project. One product for the webinar room and the follow-up, designed India-first around WhatsApp.",
+    url: "ananya.design/work/liveloop",
     preview: "webinar-platform",
   },
 ];
