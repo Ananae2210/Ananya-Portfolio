@@ -16,22 +16,22 @@ export interface Project {
 
 export const projects: Project[] = [
   {
-    slug: "ai-cohort-builder",
+    slug: "webinar-platform",
     index: "01",
-    title: "AI Cohort Builder",
-    short: "Helping healthcare teams build patient cohorts in minutes, without writing a query.",
+    title: "LiveLoop Webinar Platform",
+    short: "One recorded video becomes a webinar that feels live, sells at the pitch minute and follows up with every lead using AI.",
     summary:
-      "Helping healthcare teams define the right patient population in minutes, without writing a single query.",
-    category: "AI product · Healthcare",
-    tags: ["UI Design", "AI Product", "Healthcare"],
+      "UI design for a company webinar platform: clock-synced playback that feels live, a timed Buy Now offer, and an AI setter that follows up over WhatsApp, SMS, email and calls.",
+    category: "SaaS · AI product",
+    tags: ["UI Design", "SaaS", "AI Product"],
     meta: [
       { label: "Role", value: "UI Designer" },
-      { label: "Platform", value: "Web · Embedded analytics" },
-      { label: "Focus", value: "AI UX · Data-dense UI" },
+      { label: "Platform", value: "Web · Dashboard & marketing site" },
+      { label: "Type", value: "Company project" },
     ],
-    outcome: "Shipped. Healthcare officials now build cohorts by choosing, not querying.",
-    url: "ananya.design/work/ai-cohort-builder",
-    preview: "cohort",
+    outcome: "Company project. One product for the webinar room and the follow-up, designed India-first around WhatsApp.",
+    url: "ananya.design/work/liveloop",
+    preview: "webinar-platform",
   },
   {
     slug: "consoldata-website",
@@ -88,8 +88,26 @@ export const projects: Project[] = [
     preview: "steady",
   },
   {
-    slug: "patient-cohort-builder",
+    slug: "ai-cohort-builder",
     index: "05",
+    title: "AI Cohort Builder",
+    short: "Helping healthcare teams build patient cohorts in minutes, without writing a query.",
+    summary:
+      "Helping healthcare teams define the right patient population in minutes, without writing a single query.",
+    category: "AI product · Healthcare",
+    tags: ["UI Design", "AI Product", "Healthcare"],
+    meta: [
+      { label: "Role", value: "UI Designer" },
+      { label: "Platform", value: "Web · Embedded analytics" },
+      { label: "Focus", value: "AI UX · Data-dense UI" },
+    ],
+    outcome: "Shipped. Healthcare officials now build cohorts by choosing, not querying.",
+    url: "ananya.design/work/ai-cohort-builder",
+    preview: "cohort",
+  },
+  {
+    slug: "patient-cohort-builder",
+    index: "06",
     title: "Patient Cohort Builder",
     short: "Ask for patients in plain English and get the matching cohort, the SQL behind it, and a dashboard.",
     summary:
@@ -104,24 +122,6 @@ export const projects: Project[] = [
     outcome: "Personal project. 13 of 13 benchmark questions right, 21 of 21 safety checks pass.",
     url: "ananya.design/work/patient-cohort-builder",
     preview: "patient-cohort-builder",
-  },
-  {
-    slug: "webinar-platform",
-    index: "06",
-    title: "LiveLoop Webinar Platform",
-    short: "One recorded video becomes a webinar that feels live, sells at the pitch minute and follows up with every lead using AI.",
-    summary:
-      "UI design for a company webinar platform: clock-synced playback that feels live, a timed Buy Now offer, and an AI setter that follows up over WhatsApp, SMS, email and calls.",
-    category: "SaaS · AI product",
-    tags: ["UI Design", "SaaS", "AI Product"],
-    meta: [
-      { label: "Role", value: "UI Designer" },
-      { label: "Platform", value: "Web · Dashboard & marketing site" },
-      { label: "Type", value: "Company project" },
-    ],
-    outcome: "Company project. One product for the webinar room and the follow-up, designed India-first around WhatsApp.",
-    url: "ananya.design/work/liveloop",
-    preview: "webinar-platform",
   },
 ];
 

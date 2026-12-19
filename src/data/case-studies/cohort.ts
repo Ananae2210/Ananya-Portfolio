@@ -180,5 +180,5 @@ export const cohort: CaseStudy = {
       images: [stdCategory, stdCohorts, stdCustomize, customCategory, customDescribe2, customizeColorectal],
     },
   },
-  next: { slug: "consoldata-website", title: "ConSolData Website" },
+  next: { slug: "patient-cohort-builder", title: "Patient Cohort Builder" },
 };

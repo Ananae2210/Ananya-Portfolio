@@ -277,5 +277,5 @@ export const webinar: CaseStudy = {
     image: schedule,
     grid: { caption: "More screens · click any to zoom", images: [list, schedule, offer, customise, train, attendance, offers, inbox, setter, reports] },
   },
-  next: { slug: "ai-cohort-builder", title: "AI Cohort Builder" },
+  next: { slug: "consoldata-website", title: "ConSolData Website" },
 };
