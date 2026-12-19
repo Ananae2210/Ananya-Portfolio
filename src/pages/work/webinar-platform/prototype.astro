@@ -3,12 +3,12 @@ import Base from "../../../layouts/Base.astro";
 import ClickPrototype from "../../../components/ClickPrototype.astro";
 import { screens, done, FRAME_W, START } from "../../../data/webinar-prototype";
 ---
-<Base title="LiveLoop prototype: create a webinar" description="A clickable walk through LiveLoop’s New webinar flow, from the Webinars list through nine wizard steps to publishing." active="work">
+<Base title="LiveLoop prototype: create a webinar" description="A clickable LiveLoop prototype: move between the app’s pages with its navbar and create a webinar through the nine-step wizard." active="work">
   <header class="head page px">
     <a class="back label-m muted" href="/work/webinar-platform/">← LiveLoop Webinar Platform case study</a>
     <p class="label-m accent">Clickable prototype</p>
-    <h1 class="display d-l">Create a webinar yourself</h1>
-    <p class="body-l muted intro">Start on the Webinars list, press Create webinar and walk through the nine-step wizard to publishing. Jump between steps with the list on the left, or use the buttons under the screen. Sample data only.</p>
+    <h1 class="display d-l">Try LiveLoop yourself</h1>
+    <p class="body-l muted intro">Move around the app with its own top navbar: Home, Webinars, Library, Leads, Inbox, Follow-up, Reports and Integration. Press New webinar to walk through the nine-step wizard to publishing. You can also use the buttons under the screen. Sample data only.</p>
   </header>
 
   <ClickPrototype screens={screens} done={done} frameW={FRAME_W} start={START} imgBase="/images/webinar/proto/" restartLabel="Start again" backHref="/work/webinar-platform/" backLabel="Back to the case study" />
