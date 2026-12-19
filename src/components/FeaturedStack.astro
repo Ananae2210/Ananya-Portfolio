@@ -1,81 +1,237 @@
 ---
 import PreviewWindow from "./PreviewWindow.astro";
 import { projects, projectHref } from "../data/projects";
----
-<div class="stack" data-stack>
-  <ol class="rows" role="tablist" aria-label="Featured projects">
-    {projects.map((p, i) => (
-      <li class:list={["row", { active: i === 0 }]} data-row={i}>
-        <button class="row-head" role="tab" aria-selected={i === 0 ? "true" : "false"} aria-controls={`fw-${p.slug}`} data-select={i}>
-          <span class="label-m num">{p.index}</span>
-          <span class="display d-s title">{p.title}</span>
-        </button>
-        <div class="row-body" id={`fw-${p.slug}`} role="tabpanel">
-          <div class="row-body-inner">
-            <p class="body-l muted">{p.short}</p>
-            <div class="tags">{p.tags.map((t) => <span class="tag">{t}</span>)}</div>
-            <a class="open" href={projectHref(p)}>Open case study <span aria-hidden="true">↗</span></a>
-          </div>
-        </div>
-        <span class="progress" aria-hidden="true"><span></span></span>
-      </li>
-    ))}
-  </ol>
 
-  <div class="windows" aria-hidden="true">
-    <div class="glow"></div>
-    {projects.map((p, i) => (
-      <a href={projectHref(p)} class="win" data-win={i} tabindex="-1">
-        <PreviewWindow url={p.url} image={p.preview} alt="" small eager />
-      </a>
-    ))}
+/* The preview cards sit around a dial whose centre is the viewport's right edge,
+   so only its left half shows. Cards are spaced evenly round the full wheel, so
+   any number of projects works and the last one rotates seamlessly back to the first. */
+const n = projects.length;
+const step = 360 / n;
+const TICKS = 120;
+---
+<div class="fw" data-dial-stack style={`--n:${n}; --step:${step}deg;`}>
+  <div class="page px grid">
+    <ol class="rows" role="tablist" aria-label="Featured projects" aria-orientation="vertical">
+      {projects.map((p, i) => (
+        <li class:list={["row", { active: i === 0 }]} data-row={i}>
+          <button class="row-head" role="tab" aria-selected={i === 0 ? "true" : "false"} aria-controls={`fw-${p.slug}`} tabindex={i === 0 ? 0 : -1} data-select={i}>
+            <span class="label-m num">{p.index}</span>
+            <span class="display d-s title">{p.title}</span>
+          </button>
+          <div class="row-body" id={`fw-${p.slug}`} role="tabpanel">
+            <div class="row-body-inner">
+              <p class="body-l muted">{p.short}</p>
+              <div class="tags">{p.tags.map((t) => <span class="tag">{t}</span>)}</div>
+              <a class="open" href={projectHref(p)}>Open case study <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <span class="progress" aria-hidden="true"><span></span></span>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+  <div class="stage" aria-hidden="true" data-stage>
+    <div class="dial" data-dial>
+      <div class="halo"></div>
+      <div class="disc"></div>
+      <div class="sheen"></div>
+      <div class="ring ring-a"></div>
+      <div class="ring ring-b"></div>
+      <div class="ring ring-c"></div>
+
+      <!-- everything in the rotor turns together -->
+      <div class="rotor" data-rotor>
+        <div class="ticks"></div>
+        {Array.from({ length: TICKS / 4 }, (_, i) => (
+          <span class="tick-major" style={`--a:${i * 12}deg`}></span>
+        ))}
+        {projects.map((p, i) => (
+          <span class="mark" style={`--a:${-i * step}deg`} data-mark={i}>
+            <span class="mark-line"></span>
+            <span class="mark-num">{p.index}</span>
+          </span>
+        ))}
+        {projects.map((p, i) => (
+          <div class="spoke" style={`--a:${-i * step}deg`}>
+            <a href={projectHref(p)} class="card" data-card={i} tabindex="-1" draggable="false">
+              <PreviewWindow url={p.url} image={p.preview} alt="" small eager />
+            </a>
+          </div>
+        ))}
+      </div>
+
+      <!-- fixed: the pointer at 9 o'clock that marks the project in focus -->
+      <div class="focus-arc"></div>
+      <span class="pointer"></span>
+      <div class="hub">
+        <div class="hub-ring"></div>
+        <div class="readout">
+          <span class="readout-num display" data-readout>{projects[0].index}</span>
+          <span class="readout-total label-s">/ {String(n).padStart(2, "0")}</span>
+          <span class="hint label-s">Drag to turn</span>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
   const DURATION = 5000;
-  document.querySelectorAll<HTMLElement>("[data-stack]").forEach((stack) => {
-    const rows = [...stack.querySelectorAll<HTMLElement>("[data-row]")];
-    const wins = [...stack.querySelectorAll<HTMLElement>("[data-win]")];
+  document.querySelectorAll<HTMLElement>("[data-dial-stack]").forEach((root) => {
+    const rows = [...root.querySelectorAll<HTMLElement>("[data-row]")];
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-select]")];
+    const cards = [...root.querySelectorAll<HTMLElement>("[data-card]")];
+    const marks = [...root.querySelectorAll<HTMLElement>("[data-mark]")];
+    const stage = root.querySelector<HTMLElement>("[data-stage]")!;
+    const dial = root.querySelector<HTMLElement>("[data-dial]")!;
+    const readout = root.querySelector<HTMLElement>("[data-readout]")!;
     const n = rows.length;
-    let active = 0;
-    let timer: number | undefined;
+    const step = 360 / n;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    let active = 0;
+    let rot = 0; // degrees; grows without wrapping so the dial always turns the short way
+    let timer: number | undefined;
+    let visible = false;
+
+    const mod = (a: number, m: number) => ((a % m) + m) % m;
+    const setRot = (deg: number) => root.style.setProperty("--rot", `${deg}deg`);
+
     const render = () => {
-      rows.forEach((r, i) => {
-        r.classList.toggle("active", i === active);
-        r.querySelector("[role=tab]")!.setAttribute("aria-selected", String(i === active));
+      setRot(rot);
+      rows.forEach((r, i) => r.classList.toggle("active", i === active));
+      tabs.forEach((t, i) => {
+        t.setAttribute("aria-selected", String(i === active));
+        t.tabIndex = i === active ? 0 : -1;
       });
-      wins.forEach((w, i) => {
-        // 0 = front; anything past the third card waits, hidden, behind the stack
-        const depth = Math.min((i - active + n) % n, 3);
-        w.dataset.depth = String(depth);
+      cards.forEach((c, i) => {
+        const d = Math.min(mod(i - active, n), mod(active - i, n)); // slots away from the front
+        c.dataset.dist = String(Math.min(d, 2));
       });
+      marks.forEach((m, i) => m.classList.toggle("on", i === active));
+      readout.textContent = rows[active].querySelector(".num")!.textContent;
     };
-    const go = (i: number) => { active = (i + n) % n; render(); restart(); };
-    const restart = () => {
+
+    const go = (i: number) => {
+      let diff = mod(i - active, n);
+      if (diff > n / 2) diff -= n;
+      rot += diff * step;
+      active = mod(i, n);
+      render();
+      restart();
+    };
+
+    const stop = () => {
       window.clearTimeout(timer);
-      stack.style.setProperty("--dur", `${DURATION}ms`);
       rows.forEach((r) => r.classList.remove("timing"));
-      void stack.offsetWidth;
-      if (!reduced && !stack.matches(":hover")) {
+    };
+    const restart = () => {
+      stop();
+      root.style.setProperty("--dur", `${DURATION}ms`);
+      void root.offsetWidth;
+      if (!reduced && visible && !root.matches(":hover") && !dragging) {
         rows[active].classList.add("timing");
         timer = window.setTimeout(() => go(active + 1), DURATION);
       }
     };
-    stack.querySelectorAll<HTMLElement>("[data-select]").forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.select))));
-    stack.addEventListener("mouseenter", () => { window.clearTimeout(timer); rows.forEach((r) => r.classList.remove("timing")); });
-    stack.addEventListener("mouseleave", restart);
 
-    // only cycle while visible
-    new IntersectionObserver(([e]) => { if (e.isIntersecting) restart(); else window.clearTimeout(timer); }).observe(stack);
+    tabs.forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.select))));
+    root.querySelector("[role=tablist]")!.addEventListener("keydown", (e) => {
+      const k = (e as KeyboardEvent).key;
+      const next = k === "ArrowDown" ? active + 1 : k === "ArrowUp" ? active - 1 : k === "Home" ? 0 : k === "End" ? n - 1 : null;
+      if (next === null) return;
+      e.preventDefault();
+      go(mod(next, n));
+      tabs[active].focus();
+    });
+
+    // --- drag to turn ---
+    let dragging = false;
+    let moved = false;
+    let lastAngle = 0;
+    let startX = 0;
+    let startY = 0;
+    let dragStartRot = 0;
+    const angleAt = (e: PointerEvent) => {
+      const b = dial.getBoundingClientRect();
+      return (Math.atan2(e.clientY - (b.top + b.height / 2), e.clientX - (b.left + b.width / 2)) * 180) / Math.PI;
+    };
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      lastAngle = angleAt(e);
+      startX = e.clientX;
+      startY = e.clientY;
+      dragStartRot = rot;
+      stop();
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) < 6) return;
+      if (!moved) {
+        moved = true;
+        root.classList.add("dragging");
+        stage.setPointerCapture?.(e.pointerId);
+      }
+      const a = angleAt(e);
+      let d = a - lastAngle;
+      if (d > 180) d -= 360;
+      if (d < -180) d += 360;
+      lastAngle = a;
+      rot += d;
+      setRot(rot);
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved) return restart();
+      root.classList.remove("dragging");
+      // a short, deliberate flick is enough to move one project along
+      const delta = rot - dragStartRot;
+      const slots = Math.max(Math.round(Math.abs(delta) / step), Math.abs(delta) > step * 0.18 ? 1 : 0);
+      const slot = Math.round(dragStartRot / step) + Math.sign(delta) * slots;
+      rot = slot * step;
+      active = mod(slot, n);
+      render();
+      restart();
+    };
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+
+    // a click on a card that isn't in front turns it to the front instead of opening it;
+    // a click that ends a drag does nothing
+    cards.forEach((c, i) =>
+      c.addEventListener("click", (e) => {
+        if (moved) { e.preventDefault(); moved = false; return; }
+        if (i !== active) { e.preventDefault(); go(i); }
+      }),
+    );
+
+    root.addEventListener("mouseenter", stop);
+    root.addEventListener("mouseleave", restart);
+
+    // only turn by itself while on screen
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) restart(); else stop(); }).observe(root);
     render();
   });
 </script>
 
 <style>
-  .stack { display: grid; grid-template-columns: 490px 1fr; gap: 40px; align-items: start; }
+  .fw {
+    /* R is the dial's radius; everything on it is sized from R */
+    --R: clamp(360px, 44vw, 760px);
+    --card-w: calc(var(--R) * 0.6);
+    --card-r: calc(var(--R) * 0.55);
+    position: relative;
+    overflow-x: clip;
+    min-height: calc(var(--R) * 1.06);
+    --rot: 0deg;
+  }
+
+  .grid { display: grid; grid-template-columns: min(490px, calc(100vw - var(--R) - var(--page-x) - 48px)); align-items: start; position: relative; z-index: 2; pointer-events: none; }
+  .rows { pointer-events: auto; }
 
   .rows { display: flex; flex-direction: column; gap: 8px; }
   .row { position: relative; border: 1px solid transparent; border-radius: 16px; transition: background-color 400ms var(--ease), border-color 400ms var(--ease); }
@@ -99,18 +255,135 @@ import { projects, projectHref } from "../data/projects";
   .row.timing .progress span { animation: fill var(--dur, 5s) linear forwards; }
   @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-  /* All windows share one grid cell, so the stack is exactly as tall as a window
-     (plus room for the cards peeking out above) and lines up with the project list. */
-  .windows { position: relative; display: grid; align-items: start; padding: calc(8% + 4px) 0 0; }
-  .glow { position: absolute; left: 14%; top: 28%; width: 60%; height: 50%; background: radial-gradient(closest-side, rgba(0, 212, 180, 0.35), transparent); filter: blur(30px); }
-  /* Back cards step up and to the right; the last visible one ends at the column's right edge. */
-  .win { grid-area: 1 / 1; position: relative; width: 80%; transform-origin: top right; transition: transform 700ms var(--ease), opacity 700ms var(--ease), filter 700ms var(--ease); }
-  .win[data-depth="0"] { z-index: 4; transform: none; }
-  .win[data-depth="1"] { z-index: 3; transform: translate(12%, -8%) scale(0.9); filter: brightness(0.55); }
-  .win[data-depth="2"] { z-index: 2; transform: translate(25%, -15%) scale(0.8); filter: brightness(0.35); }
-  .win[data-depth="3"] { z-index: 1; transform: translate(31%, -19%) scale(0.72); opacity: 0; pointer-events: none; }
+  /* ---------- the dial ---------- */
+  .stage {
+    position: absolute; top: -40px; bottom: -40px; right: 0;
+    width: calc(var(--R) + 40px);
+    overflow: hidden;
+    cursor: grab; touch-action: pan-y; user-select: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  }
+  .dragging .stage { cursor: grabbing; }
 
-  @media (max-width: 1100px) {
-    .stack { grid-template-columns: 1fr; }
+  .dial {
+    position: absolute; top: 50%; left: 100%;
+    width: calc(var(--R) * 2); height: calc(var(--R) * 2);
+    translate: -50% -50%;
+  }
+  .dial > *, .rotor > * { position: absolute; }
+  /* only the cards take clicks; drags anywhere on the stage turn the dial */
+  .dial > :not(.rotor), .rotor > :not(.spoke) { pointer-events: none; }
+  .halo, .disc, .sheen, .ring, .rotor, .ticks, .focus-arc { inset: 0; border-radius: 50%; }
+
+  .halo { inset: 8%; background: radial-gradient(closest-side, rgba(0, 212, 180, 0.16), transparent 70%); filter: blur(40px); translate: -14% 0; }
+  .disc {
+    background:
+      radial-gradient(circle at 50% 50%, rgba(18, 25, 23, 0.0) 0 30%, rgba(18, 25, 23, 0.9) 62%, #0e1413 80%, #0b100f 100%);
+    box-shadow: inset 0 0 0 1px rgba(238, 244, 242, 0.08), inset 0 0 120px rgba(0, 0, 0, 0.7), 0 0 80px rgba(0, 0, 0, 0.5);
+  }
+  /* brushed-metal bezel edge */
+  .sheen {
+    background: conic-gradient(from 210deg, rgba(238, 244, 242, 0.02), rgba(238, 244, 242, 0.34) 8%, rgba(238, 244, 242, 0.04) 18%, rgba(0, 212, 180, 0.28) 30%, rgba(238, 244, 242, 0.03) 42%, rgba(238, 244, 242, 0.22) 60%, rgba(238, 244, 242, 0.02) 75%, rgba(238, 244, 242, 0.02));
+    -webkit-mask: radial-gradient(circle, transparent calc(var(--R) - 3px), #000 calc(var(--R) - 2px), #000 calc(var(--R) - 0.5px), transparent var(--R));
+    mask: radial-gradient(circle, transparent calc(var(--R) - 3px), #000 calc(var(--R) - 2px), #000 calc(var(--R) - 0.5px), transparent var(--R));
+  }
+  .ring { border: 1px solid rgba(238, 244, 242, 0.07); }
+  .ring-a { inset: 5.5%; }
+  .ring-b { inset: 15%; border-style: dashed; border-color: rgba(238, 244, 242, 0.06); }
+  .ring-c { inset: 37%; border-color: rgba(0, 212, 180, 0.12); }
+
+  .rotor { rotate: var(--rot); transition: rotate 1100ms cubic-bezier(0.65, 0, 0.2, 1); }
+  .dragging .rotor { transition: none; }
+
+  /* fine bezel ticks */
+  .ticks {
+    inset: 1%;
+    background: repeating-conic-gradient(from -0.15deg, rgba(238, 244, 242, 0.22) 0 0.14deg, transparent 0.14deg 3deg);
+    -webkit-mask: radial-gradient(circle, transparent 0 calc(var(--R) * 0.955), #000 calc(var(--R) * 0.955 + 1px));
+    mask: radial-gradient(circle, transparent 0 calc(var(--R) * 0.955), #000 calc(var(--R) * 0.955 + 1px));
+  }
+  .tick-major, .mark { left: 50%; top: 50%; width: 0; height: 0; rotate: var(--a); }
+  .tick-major::before {
+    content: ""; position: absolute; right: calc(var(--R) * 0.93); top: -0.5px;
+    width: calc(var(--R) * 0.055); height: 1px; background: rgba(238, 244, 242, 0.38);
+  }
+  /* a numbered mark for each project */
+  .mark-line {
+    position: absolute; right: calc(var(--R) * 0.93); top: -1px;
+    width: calc(var(--R) * 0.065); height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, rgba(238, 244, 242, 0.7), rgba(238, 244, 242, 0.15));
+    transition: background 600ms var(--ease), box-shadow 600ms var(--ease);
+  }
+  .mark-num {
+    position: absolute; right: calc(var(--R) * 0.895); top: 0; translate: 50% -50%;
+    font-family: var(--font-mono, "IBM Plex Mono", monospace); font-size: 14px; font-weight: 500; letter-spacing: 0.08em;
+    color: var(--text-secondary); transition: color 600ms var(--ease);
+  }
+  .mark.on .mark-line { background: linear-gradient(90deg, var(--accent), rgba(0, 212, 180, 0.2)); box-shadow: 0 0 12px rgba(0, 212, 180, 0.6); }
+  .mark.on .mark-num { color: var(--accent); }
+
+  /* preview cards hang off spokes; a card at 9 o'clock is upright */
+  .spoke { left: 50%; top: 50%; width: 0; height: 0; rotate: var(--a); }
+  .card {
+    position: absolute; left: calc(var(--card-r) * -1); top: 0;
+    width: var(--card-w); translate: -50% -50%;
+    border-radius: 16px;
+    box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(238, 244, 242, 0.06);
+    transition: scale 900ms var(--ease), filter 900ms var(--ease), opacity 900ms var(--ease), box-shadow 900ms var(--ease);
+    -webkit-user-drag: none;
+  }
+  .card :global(.window) { border-radius: 16px; }
+  .card :global(img) { pointer-events: none; }
+  .card[data-dist="0"] {
+    scale: 1;
+    box-shadow: 0 50px 100px -24px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 212, 180, 0.35), 0 0 60px -10px rgba(0, 212, 180, 0.35);
+  }
+  .card[data-dist="1"] { scale: 0.86; filter: brightness(0.42) saturate(0.7); }
+  .card[data-dist="2"] { scale: 0.78; filter: brightness(0.25) saturate(0.5); opacity: 0.6; }
+  .card:not([data-dist="0"]) { cursor: pointer; }
+  .card[data-dist="1"]:hover { filter: brightness(0.6) saturate(0.85); }
+
+  /* fixed focus marker */
+  .focus-arc {
+    inset: 0.5%;
+    background: conic-gradient(from calc(270deg - var(--step) * 0.32), rgba(0, 212, 180, 0) 0, rgba(0, 212, 180, 0.9) calc(var(--step) * 0.32), rgba(0, 212, 180, 0) calc(var(--step) * 0.64), transparent 0);
+    -webkit-mask: radial-gradient(circle, transparent calc(var(--R) * 0.995 - 3px), #000 calc(var(--R) * 0.995 - 2px));
+    mask: radial-gradient(circle, transparent calc(var(--R) * 0.995 - 3px), #000 calc(var(--R) * 0.995 - 2px));
+    filter: drop-shadow(0 0 6px rgba(0, 212, 180, 0.8));
+  }
+  .pointer {
+    left: calc(var(--R) * 0.035); top: 50%; translate: 0 -50%;
+    width: 0; height: 0;
+    border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 10px solid var(--accent);
+    filter: drop-shadow(0 0 8px rgba(0, 212, 180, 0.9));
+  }
+
+  /* hub: half of it shows at the page edge, with the counter */
+  .hub { inset: calc(50% - var(--R) * 0.24); border-radius: 50%; }
+  .hub-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 30% 50%, #1a2321, #0e1413 70%);
+    box-shadow: inset 0 0 0 1px rgba(238, 244, 242, 0.1), inset 0 1px 0 rgba(238, 244, 242, 0.12), 0 0 0 10px rgba(10, 15, 14, 0.6), 0 0 0 11px rgba(238, 244, 242, 0.06);
+  }
+  .hub-ring::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: repeating-conic-gradient(rgba(238, 244, 242, 0.035) 0 1deg, transparent 1deg 2deg);
+  }
+  .readout {
+    position: absolute; top: 50%; right: 50%; translate: 0 -50%;
+    padding-right: calc(var(--R) * 0.05);
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px; line-height: 1;
+  }
+  .readout-num { font-size: clamp(40px, calc(var(--R) * 0.1), 72px); line-height: 0.9; color: var(--text-primary); }
+  .readout-total { color: var(--text-secondary); }
+
+  .hint { margin-top: 12px; color: var(--text-secondary); opacity: 0.6; white-space: nowrap; }
+
+  /* on smaller dials the front card reaches into the hub, so the hint would be clipped */
+  @media (max-width: 1300px) { .hint { display: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rotor, .card, .mark-line, .mark-num { transition-duration: 1ms; }
   }
 </style>
