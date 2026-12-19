@@ -294,5 +294,5 @@ export const patientCohort: CaseStudy = {
     link: { label: "View on GitHub", href: "https://github.com/Ananae2210/patient-cohort-builder" },
     image: ask,
   },
-  next: { slug: "ai-cohort-builder", title: "AI Cohort Builder" },
+  next: { slug: "webinar-platform", title: "LiveLoop Webinar Platform" },
 };
